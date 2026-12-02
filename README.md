@@ -16,6 +16,8 @@ Home Assistant Core's built-in `rpi_power` integration still relies on the unmai
 - **Real-time kernel push (`local_push`)** — Uses Linux `sysfs_notify` (`POLLPRI | POLLERR`) on `in0_lcrit_alarm` (Linux 4.19+ through Raspberry Pi 5) to detect transient voltage sags immediately with zero polling overhead, falling back automatically to polling on Linux 4.14–4.18 kernels.
 - **Resilient error recovery** — Handles transient sysfs I/O and permission errors gracefully by marking entities unavailable and automatically resuming when the sysfs file recovers.
 - **Actionable Repair issues** — Creates a persistent, fixable Home Assistant Repair issue whenever under-voltage is detected (and avoids spurious "Voltage normalized" logs on boot).
+- **Rich Raspberry Pi device identity** — Automatically populates `model`, hardware revision, serial number (redacted in diagnostics), and Linux kernel version on the Home Assistant device page.
+- **Auto-discovered hardware & thermal diagnostic sensors** — Exposes CPU temperature, Raspberry Pi 5 RP1 temperature, active cooler fan speed (RPM + PWM % & cooling level), CPU frequency (MHz + governor), and NVMe SSD temperature purely from read-only Linux `hwmon` / `cpufreq` (only sensors present on your host are created).
 - **Extended `get_throttled` diagnostic sensors** — Automatically exposes `ARM frequency capped`, `Throttled`, and `Soft temperature limit` binary sensors (with `occurred_since_boot` attributes) on kernels providing the `get_throttled` sysfs file.
 - **Built-in Diagnostics** — Download sanitized reader, sysfs path, push capability, and throttling telemetry directly from the device page.
 - **Zero external system tools** — Pure read-only Linux sysfs access; works natively on Home Assistant OS and Docker containers without `vcgencmd` or root privileges.
@@ -54,6 +56,11 @@ Home Assistant Core's built-in `rpi_power` integration still relies on the unmai
 | Entity | Device Class | Category | Description |
 |---|---|---|---|
 | **Power status** | `problem` | Diagnostic | `Problem` (`on`) when under-voltage is detected; `OK` (`off`) when voltage is normal. Exposes `monitoring_mode` (`push` or `polling`). |
+| **CPU temperature** | `temperature` | Diagnostic | SoC / CPU temperature (`°C`) from `cpu_thermal` / `thermal_zone*`. |
+| **RP1 temperature** *(Raspberry Pi 5)* | `temperature` | Diagnostic | RP1 I/O controller die temperature (`°C`) from `rp1_adc`. |
+| **Cooling fan speed** *(PWM fan)* | — (`RPM`) | Diagnostic | Active cooler speed (`RPM`) plus `pwm`, `pwm_percent`, and `cooling_state` attributes. |
+| **CPU frequency** | `frequency` | Diagnostic | Current CPU scaling frequency (`MHz`) plus `min_mhz`, `max_mhz`, and `governor` attributes. |
+| **NVMe temperature** *(NVMe SSD)* | `temperature` | Diagnostic | NVMe composite temperature (`°C`) plus `max_c`, `crit_c`, and `alarm` attributes. |
 | **ARM frequency capped** *(legacy `get_throttled` kernels)* | `problem` | Diagnostic | Active ARM frequency capping flag + `occurred_since_boot` attribute. |
 | **Throttled** *(legacy `get_throttled` kernels)* | `problem` | Diagnostic | Active firmware throttling flag + `occurred_since_boot` attribute. |
 | **Soft temperature limit** *(legacy `get_throttled` kernels)* | `problem` | Diagnostic | Active soft temperature limit flag + `occurred_since_boot` attribute. |

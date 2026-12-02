@@ -2894,16 +2894,16 @@ wheels = [
 
 [[package]]
 name = "rpi-bad-power-ng"
-version = "0.2.0"
+version = "0.3.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/dc/31/0fb067093dd5940ca8c49121352cfc64db96cdcf173c077b75e63b815813/rpi_bad_power_ng-0.2.0.tar.gz", hash = "sha256:25bc8f2c7cb65bafebfc4630f7a1141c10bf11039b4d12323c10f56758a3c619", size = 57946, upload-time = "2026-11-21T11:40:59.758Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/27/ac/593d05ffa70c39a21c73e3bd5753f7bdc819bc9e34a1ae76d8dd015ebd05/rpi_bad_power_ng-0.3.0.tar.gz", hash = "sha256:c1bd4bc96ee1bf015890e03f7c9a75e0259f28b4eaa3c9f17e18e682cd3624ab", size = 64464, upload-time = "2026-12-02T22:34:39.047Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/1a/30/750ed2f2b5e150c5c075d0e4bf2f7c9364136fed8ef2e4344457e95e4321/rpi_bad_power_ng-0.2.0-py3-none-any.whl", hash = "sha256:fb896645e5c0b2584be3f9c80a8a79111a6e2a29e0f9b49ae20114d126815e63", size = 12156, upload-time = "2026-11-21T11:40:58.51Z" },
+    { url = "https://files.pythonhosted.org/packages/46/6c/80ae10e72e5591bccdf88a40de97e394d8540dc245e9bc625aa5fe3ec87a/rpi_bad_power_ng-0.3.0-py3-none-any.whl", hash = "sha256:8e2049bf23b2550e3eb198cd4cac8aa242c5797794bdc1ddba41384ed0d396c5", size = 16980, upload-time = "2026-12-02T22:34:37.802Z" },
 ]
 
 [[package]]
 name = "rpi-bad-power-ng-marketplace"
-version = "0.1.0"
+version = "0.2.0"
 source = { virtual = "." }
 dependencies = [
     { name = "rpi-bad-power-ng" },
@@ -2919,7 +2919,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "rpi-bad-power-ng", specifier = "==0.2.0" }]
+requires-dist = [{ name = "rpi-bad-power-ng", specifier = "==0.3.0" }]
 
 [package.metadata.requires-dev]
 dev = [

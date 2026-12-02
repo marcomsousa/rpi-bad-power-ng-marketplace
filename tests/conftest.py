@@ -6,7 +6,7 @@ import asyncio
 from typing import TYPE_CHECKING, Self
 
 import pytest
-from rpi_bad_power import RpiBadPowerError, UnderVoltage
+from rpi_bad_power import BoardInfo, HardwareMetrics, RpiBadPowerError, UnderVoltage
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable
@@ -19,6 +19,23 @@ def auto_enable_custom_integrations(
     enable_custom_integrations: None,
 ) -> None:
     """Enable loading custom_components in all tests."""
+
+
+@pytest.fixture(autouse=True)
+def default_empty_board_and_hardware(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Isolate tests from the host machine's real /proc and /sys files."""
+    monkeypatch.setattr(
+        "custom_components.rpi_power_ng.safe_get_board_info",
+        lambda: BoardInfo(),
+    )
+    monkeypatch.setattr(
+        "custom_components.rpi_power_ng.safe_get_hardware_metrics",
+        lambda: HardwareMetrics(),
+    )
+    monkeypatch.setattr(
+        "custom_components.rpi_power_ng.diagnostics.safe_get_hardware_metrics",
+        lambda: HardwareMetrics(),
+    )
 
 
 class FakeAsyncWatcher:

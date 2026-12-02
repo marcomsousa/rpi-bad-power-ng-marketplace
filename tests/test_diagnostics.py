@@ -116,3 +116,55 @@ async def test_diagnostics_handles_live_read_error(
 
     assert result["under_voltage"] is None
     assert "sysfs gone" in result["under_voltage_error"]
+
+
+async def test_diagnostics_redacts_serial_number_and_includes_hardware(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test diagnostics redacts serial_number and includes board/hardware metrics."""
+    from rpi_bad_power import BoardInfo, HardwareMetrics
+
+    board = BoardInfo(
+        model="Raspberry Pi 5 Model B Rev 1.0",
+        revision="d04170",
+        serial_number="10000000secret99",
+        kernel_version="6.18.59-haos-raspi",
+        memory_mb=8192,
+        manufacturer="Sony UK",
+        processor="BCM2712",
+        pcb_revision="1.0",
+    )
+    hw = HardwareMetrics(cpu_temperature_c=48.5, rp1_temperature_c=59.0)
+
+    client = FakeUnderVoltage(values=[False], supports_push=False)
+    patch_new_under_voltage(monkeypatch, lambda: client)
+    monkeypatch.setattr(
+        "custom_components.rpi_power_ng.safe_get_throttled_status", lambda: None
+    )
+    monkeypatch.setattr(
+        "custom_components.rpi_power_ng.diagnostics.safe_get_throttled_status",
+        lambda: None,
+    )
+    monkeypatch.setattr(
+        "custom_components.rpi_power_ng.safe_get_board_info", lambda: board
+    )
+    monkeypatch.setattr(
+        "custom_components.rpi_power_ng.safe_get_hardware_metrics", lambda: hw
+    )
+    monkeypatch.setattr(
+        "custom_components.rpi_power_ng.diagnostics.safe_get_hardware_metrics",
+        lambda: hw,
+    )
+
+    entry = MockConfigEntry(domain=DOMAIN, title=NAME)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    result = await async_get_config_entry_diagnostics(hass, entry)
+
+    assert result["board_info"]["model"] == "Raspberry Pi 5 Model B Rev 1.0"
+    assert result["board_info"]["serial_number"] == "**REDACTED**"
+    assert result["hardware_metrics"]["cpu_temperature_c"] == 48.5
+    assert result["hardware_metrics"]["rp1_temperature_c"] == 59.0

@@ -5,6 +5,19 @@ All notable changes to **Raspberry Pi Power Supply Checker NG** will be document
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-02
+
+### Added
+- **Rich Raspberry Pi `DeviceInfo`** powered by `rpi-bad-power-ng==0.3.0`: populates `model`, `hw_version` (PCB revision + hex code), `serial_number` (redacted in diagnostics), and `sw_version` (Linux kernel release) directly from `/proc/cpuinfo` and `platform.release()`.
+- **Auto-discovered Raspberry Pi hardware & thermal diagnostic sensors (`sensor` platform)** via read-only Linux `hwmon` and `cpufreq` (zero `vcgencmd`, zero root required):
+  - **CPU temperature** (`cpu_thermal` / `thermal_zone*`)
+  - **RP1 temperature** (`rp1_adc` on Raspberry Pi 5)
+  - **Cooling fan speed** (`pwmfan` RPM + `pwm`, `pwm_percent`, `cooling_state`, `cooling_max_state` attributes)
+  - **CPU frequency** (`cpufreq/policy0` MHz + `min_mhz`, `max_mhz`, `governor` attributes)
+  - **NVMe temperature** (`nvme` composite °C + `max_c`, `crit_c`, `alarm` attributes)
+- Expanded **Diagnostics** export with redacted `board_info` (`serial_number` redacted) and live `hardware_metrics`.
+- Updated translations across all 5 languages (`en`, `es`, `fr`, `de`, `pt`) and `icons.json`.
+
 ## [0.1.0] - 2026-12-02
 
 ### Added

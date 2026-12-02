@@ -16,9 +16,9 @@ from homeassistant.components.binary_sensor import (
     BinarySensorEntityDescription,
 )
 from homeassistant.const import EntityCategory
-from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.issue_registry import IssueSeverity, async_create_issue
 
+from . import build_device_info
 from .const import (
     DESCRIPTION_NORMALIZED,
     DESCRIPTION_UNDER_VOLTAGE,
@@ -76,15 +76,6 @@ THROTTLED_SENSOR_DESCRIPTIONS: tuple[RpiThrottledBinarySensorDescription, ...] =
 )
 
 
-def _device_info(entry_id: str) -> DeviceInfo:
-    """Build shared DeviceInfo for the host Raspberry Pi."""
-    return DeviceInfo(
-        manufacturer="Raspberry Pi",
-        identifiers={(DOMAIN, entry_id)},
-        name="Raspberry Pi",
-    )
-
-
 async def async_setup_entry(
     hass: HomeAssistant,  # noqa: ARG001
     config_entry: RpiPowerNGConfigEntry,
@@ -135,7 +126,9 @@ class RaspberryPiPowerBinarySensor(BinarySensorEntity):
         self._attr_extra_state_attributes = {
             "monitoring_mode": "push" if runtime_data.supports_push else "polling"
         }
-        self._attr_device_info = _device_info(config_entry.entry_id)
+        self._attr_device_info = build_device_info(
+            config_entry.entry_id, runtime_data.board_info
+        )
 
     def _report_under_voltage(self) -> None:
         """Log a warning and raise a persistent fixable repair issue."""
@@ -237,7 +230,9 @@ class RaspberryPiThrottledBinarySensor(BinarySensorEntity):
         """Initialize a throttled diagnostic binary sensor."""
         self.entity_description = description
         self._attr_unique_id = f"{config_entry.entry_id}_{description.key}"
-        self._attr_device_info = _device_info(config_entry.entry_id)
+        self._attr_device_info = build_device_info(
+            config_entry.entry_id, config_entry.runtime_data.board_info
+        )
         self._apply_status(initial_status)
 
     def _apply_status(self, status: ThrottledStatus) -> None:

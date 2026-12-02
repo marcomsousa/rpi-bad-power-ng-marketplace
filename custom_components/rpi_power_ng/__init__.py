@@ -3,16 +3,24 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import timedelta
 import logging
 from typing import TYPE_CHECKING, Any
 
 import rpi_bad_power
-from rpi_bad_power import UnderVoltage, new_under_voltage
+from rpi_bad_power import (
+    BoardInfo,
+    HardwareMetrics,
+    UnderVoltage,
+    new_under_voltage,
+)
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .const import DOMAIN, ISSUE_UNDER_VOLTAGE
 
@@ -23,7 +31,30 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR]
+PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.SENSOR]
+HARDWARE_SCAN_INTERVAL = timedelta(seconds=30)
+
+
+class RpiHardwareCoordinator(DataUpdateCoordinator[HardwareMetrics]):
+    """Coordinator polling read-only Raspberry Pi sysfs hardware metrics."""
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        config_entry: RpiPowerNGConfigEntry,
+    ) -> None:
+        """Initialize the hardware telemetry coordinator."""
+        super().__init__(
+            hass,
+            _LOGGER,
+            config_entry=config_entry,
+            name=f"{DOMAIN}_hardware",
+            update_interval=HARDWARE_SCAN_INTERVAL,
+        )
+
+    async def _async_update_data(self) -> HardwareMetrics:
+        """Read thermal, fan, CPU frequency, and NVMe sysfs metrics in executor."""
+        return await self.hass.async_add_executor_job(safe_get_hardware_metrics)
 
 
 @dataclass(slots=True)
@@ -35,6 +66,8 @@ class RpiPowerRuntimeData:
     supports_push: bool
     throttled_supported: bool
     initial_throttled: ThrottledStatus | None
+    board_info: BoardInfo
+    hardware_coordinator: RpiHardwareCoordinator
 
 
 type RpiPowerNGConfigEntry = ConfigEntry[RpiPowerRuntimeData]
@@ -51,6 +84,43 @@ def safe_get_throttled_status() -> ThrottledStatus | None:
         _LOGGER.debug("Failed to read get_throttled status: %s", err)
         return None
     return result
+
+
+def safe_get_board_info() -> BoardInfo:
+    """Read Raspberry Pi board identity if exposed by the installed library."""
+    reader: Any = getattr(rpi_bad_power, "get_board_info", None)
+    if not callable(reader):
+        return BoardInfo()
+    result: BoardInfo = reader()
+    return result
+
+
+def safe_get_hardware_metrics() -> HardwareMetrics:
+    """Read Raspberry Pi sysfs hardware metrics if exposed by the installed library."""
+    reader: Any = getattr(rpi_bad_power, "get_hardware_metrics", None)
+    if not callable(reader):
+        return HardwareMetrics()
+    result: HardwareMetrics = reader()
+    return result
+
+
+def build_device_info(entry_id: str, board_info: BoardInfo) -> DeviceInfo:
+    """Build enriched Home Assistant DeviceInfo from board identity metadata."""
+    hw_version: str | None = None
+    if board_info.pcb_revision and board_info.revision:
+        hw_version = f"Rev {board_info.pcb_revision} ({board_info.revision})"
+    elif board_info.revision:
+        hw_version = board_info.revision
+
+    return DeviceInfo(
+        identifiers={(DOMAIN, entry_id)},
+        manufacturer="Raspberry Pi",
+        name="Raspberry Pi",
+        model=board_info.model,
+        hw_version=hw_version,
+        serial_number=board_info.serial_number,
+        sw_version=board_info.kernel_version,
+    )
 
 
 async def async_setup_entry(
@@ -83,6 +153,10 @@ async def async_setup_entry(
 
     supports_push = bool(getattr(client, "supports_push", False))
     initial_throttled = await hass.async_add_executor_job(safe_get_throttled_status)
+    board_info = await hass.async_add_executor_job(safe_get_board_info)
+
+    hardware_coordinator = RpiHardwareCoordinator(hass, entry)
+    await hardware_coordinator.async_config_entry_first_refresh()
 
     entry.runtime_data = RpiPowerRuntimeData(
         client=client,
@@ -90,6 +164,8 @@ async def async_setup_entry(
         supports_push=supports_push,
         throttled_supported=initial_throttled is not None,
         initial_throttled=initial_throttled,
+        board_info=board_info,
+        hardware_coordinator=hardware_coordinator,
     )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

@@ -7,10 +7,18 @@ from typing import TYPE_CHECKING, Any
 
 import rpi_bad_power
 
-from . import RpiPowerNGConfigEntry, safe_get_throttled_status
+from homeassistant.components.diagnostics import async_redact_data
+
+from . import (
+    RpiPowerNGConfigEntry,
+    safe_get_hardware_metrics,
+    safe_get_throttled_status,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
+
+TO_REDACT: set[str] = {"serial_number"}
 
 
 def _read_diagnostics(entry: RpiPowerNGConfigEntry) -> dict[str, Any]:
@@ -41,6 +49,8 @@ def _read_diagnostics(entry: RpiPowerNGConfigEntry) -> dict[str, Any]:
             "any_occurred": throttled.any_occurred,
         }
 
+    hardware = safe_get_hardware_metrics()
+
     return {
         "library_version": getattr(rpi_bad_power, "__version__", "legacy-0.1.x"),
         "reader_type": type(client).__name__,
@@ -49,6 +59,8 @@ def _read_diagnostics(entry: RpiPowerNGConfigEntry) -> dict[str, Any]:
         "under_voltage": under_voltage,
         "under_voltage_error": under_voltage_error,
         "throttled_status": throttled_data,
+        "board_info": asdict(runtime_data.board_info),
+        "hardware_metrics": asdict(hardware),
     }
 
 
@@ -56,5 +68,6 @@ async def async_get_config_entry_diagnostics(
     hass: HomeAssistant,
     entry: RpiPowerNGConfigEntry,
 ) -> dict[str, Any]:
-    """Return diagnostics for a config entry."""
-    return await hass.async_add_executor_job(_read_diagnostics, entry)
+    """Return redacted diagnostics for a config entry."""
+    data = await hass.async_add_executor_job(_read_diagnostics, entry)
+    return dict(async_redact_data(data, TO_REDACT))

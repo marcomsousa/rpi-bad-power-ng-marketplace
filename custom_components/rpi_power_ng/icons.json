@@ -13,6 +13,23 @@
       "soft_temp_limit": {
         "default": "mdi:thermometer-alert"
       }
+    },
+    "sensor": {
+      "cpu_temperature": {
+        "default": "mdi:thermometer"
+      },
+      "rp1_temperature": {
+        "default": "mdi:chip"
+      },
+      "fan_speed": {
+        "default": "mdi:fan"
+      },
+      "cpu_frequency": {
+        "default": "mdi:sine-wave"
+      },
+      "nvme_temperature": {
+        "default": "mdi:harddisk"
+      }
     }
   }
 }

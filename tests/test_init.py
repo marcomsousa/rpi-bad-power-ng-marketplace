@@ -9,7 +9,11 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 import rpi_bad_power
 from rpi_bad_power import ThrottledStatus
 
-from custom_components.rpi_power_ng import safe_get_throttled_status
+from custom_components.rpi_power_ng import (
+    safe_get_board_info,
+    safe_get_hardware_metrics,
+    safe_get_throttled_status,
+)
 from custom_components.rpi_power_ng.const import DOMAIN, ISSUE_UNDER_VOLTAGE, NAME
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import issue_registry as ir
@@ -142,3 +146,22 @@ def test_safe_get_throttled_status_variants(monkeypatch: pytest.MonkeyPatch) -> 
 
     monkeypatch.delattr(rpi_bad_power, "get_throttled_status")
     assert safe_get_throttled_status() is None
+
+
+def test_safe_board_and_hardware_helpers_handle_legacy_library(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test safe_get_board_info and safe_get_hardware_metrics when shadowed."""
+    from rpi_bad_power import BoardInfo, HardwareMetrics
+
+    sample_board = BoardInfo(model="Pi 5")
+    sample_hw = HardwareMetrics(cpu_temperature_c=50.0)
+    monkeypatch.setattr(rpi_bad_power, "get_board_info", lambda: sample_board)
+    monkeypatch.setattr(rpi_bad_power, "get_hardware_metrics", lambda: sample_hw)
+    assert safe_get_board_info() == sample_board
+    assert safe_get_hardware_metrics() == sample_hw
+
+    monkeypatch.delattr(rpi_bad_power, "get_board_info")
+    monkeypatch.delattr(rpi_bad_power, "get_hardware_metrics")
+    assert safe_get_board_info() == BoardInfo()
+    assert safe_get_hardware_metrics() == HardwareMetrics()

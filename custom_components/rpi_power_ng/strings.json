@@ -25,6 +25,23 @@
       "throttled": {
         "name": "Throttled"
       }
+    },
+    "sensor": {
+      "cpu_frequency": {
+        "name": "CPU frequency"
+      },
+      "cpu_temperature": {
+        "name": "CPU temperature"
+      },
+      "fan_speed": {
+        "name": "Cooling fan speed"
+      },
+      "nvme_temperature": {
+        "name": "NVMe temperature"
+      },
+      "rp1_temperature": {
+        "name": "RP1 temperature"
+      }
     }
   },
   "exceptions": {
