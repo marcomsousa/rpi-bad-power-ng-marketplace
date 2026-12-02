@@ -1,0 +1,52 @@
+{
+  "config": {
+    "abort": {
+      "no_devices_found": "No se ha encontrado la interfaz sysfs de monitorización de alimentación de Raspberry Pi en este equipo. Asegúrate de estar ejecutando en hardware Raspberry Pi compatible con Linux kernel 4.14+.",
+      "single_instance_allowed": "Ya configurado. Solo es posible una única configuración."
+    },
+    "step": {
+      "user": {
+        "description": "¿Quieres comenzar a monitorizar el estado de la fuente de alimentación de tu Raspberry Pi?",
+        "title": "Raspberry Pi Power Supply Checker NG"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "arm_frequency_capped": {
+        "name": "Frecuencia ARM limitada"
+      },
+      "power_status": {
+        "name": "Estado de alimentación"
+      },
+      "soft_temp_limit": {
+        "name": "Límite térmico suave"
+      },
+      "throttled": {
+        "name": "Rendimiento limitado"
+      }
+    }
+  },
+  "exceptions": {
+    "initial_read_failed": {
+      "message": "Error al leer el estado inicial de alimentación de Raspberry Pi: {error}"
+    },
+    "under_voltage_not_supported": {
+      "message": "La monitorización de subtensión no es compatible con este dispositivo."
+    }
+  },
+  "issues": {
+    "under_voltage_detected": {
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "description": "Tu dispositivo ha informado de una condición de bajo voltaje. La Raspberry Pi supervisa su entrada de alimentación y registra un evento de subtensión cuando el voltaje cae por debajo de aproximadamente 4,63 V. Esto puede provocar inestabilidad, reinicios inesperados, bajo rendimiento, corrupción de almacenamiento o un funcionamiento poco fiable de Home Assistant.\n\nLas causas más comunes incluyen:\n\n- Una fuente de alimentación que no puede suministrar suficiente corriente.\n- Un cable USB de baja calidad o dañado que produce caída de tensión.\n- Dispositivos USB de alto consumo conectados al sistema.\n- Conexiones de alimentación flojas.\n\nPara solucionar este problema:\n\n- Cambia a una fuente de alimentación y cable de mayor calidad.\n- Desconecta los dispositivos USB innecesarios y comprueba si desaparece la advertencia.\n\nDespués de corregir el problema de alimentación, supervisa el sistema para asegurarte de que no se registren nuevos eventos de subtensión.",
+            "title": "Subtensión detectada"
+          }
+        }
+      },
+      "title": "Subtensión detectada"
+    }
+  },
+  "title": "Raspberry Pi Power Supply Checker NG"
+}

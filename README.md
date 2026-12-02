@@ -1,0 +1,75 @@
+# Raspberry Pi Power Supply Checker NG
+
+[![Validate](https://github.com/marcomsousa/rpi-bad-power-ng-marketplace/actions/workflows/validate.yml/badge.svg)](https://github.com/marcomsousa/rpi-bad-power-ng-marketplace/actions/workflows/validate.yml)
+[![CI](https://github.com/marcomsousa/rpi-bad-power-ng-marketplace/actions/workflows/ci.yml/badge.svg)](https://github.com/marcomsousa/rpi-bad-power-ng-marketplace/actions/workflows/ci.yml)
+[![GitHub Release](https://img.shields.io/github/v/release/marcomsousa/rpi-bad-power-ng-marketplace)](https://github.com/marcomsousa/rpi-bad-power-ng-marketplace/releases)
+[![License: MIT](https://img.shields.io/github/license/marcomsousa/rpi-bad-power-ng-marketplace)](LICENSE)
+
+Next-generation **Home Assistant Marketplace / HACS** custom integration (`rpi_power_ng`) for real-time Raspberry Pi under-voltage and power-supply health monitoring, powered by [`rpi-bad-power-ng`](https://github.com/marcomsousa/rpi-bad-power-ng).
+
+## Why NG?
+
+Home Assistant Core's built-in `rpi_power` integration still relies on the unmaintained `rpi-bad-power==0.1.0` (from 2019) and polls every 30 seconds—missing brief under-voltage sags and crashing on transient sysfs read errors.
+
+**Raspberry Pi Power Supply Checker NG** upgrades the experience end to end:
+
+- **Real-time kernel push (`local_push`)** — Uses Linux `sysfs_notify` (`POLLPRI | POLLERR`) on `in0_lcrit_alarm` (Linux 4.19+ through Raspberry Pi 5) to detect transient voltage sags immediately with zero polling overhead, falling back automatically to polling on Linux 4.14–4.18 kernels.
+- **Resilient error recovery** — Handles transient sysfs I/O and permission errors gracefully by marking entities unavailable and automatically resuming when the sysfs file recovers.
+- **Actionable Repair issues** — Creates a persistent, fixable Home Assistant Repair issue whenever under-voltage is detected (and avoids spurious "Voltage normalized" logs on boot).
+- **Extended `get_throttled` diagnostic sensors** — Automatically exposes `ARM frequency capped`, `Throttled`, and `Soft temperature limit` binary sensors (with `occurred_since_boot` attributes) on kernels providing the `get_throttled` sysfs file.
+- **Built-in Diagnostics** — Download sanitized reader, sysfs path, push capability, and throttling telemetry directly from the device page.
+- **Zero external system tools** — Pure read-only Linux sysfs access; works natively on Home Assistant OS and Docker containers without `vcgencmd` or root privileges.
+
+## Compatibility
+
+- **Home Assistant:** `2026.3.0` or newer (including Home Assistant 2026.11+ built-in **Marketplace**).
+- **Hardware / Kernel:** Raspberry Pi running Linux kernel **4.14+** (Raspberry Pi 3, 4, 5, Zero 2 W, CM4/CM5):
+  - **Linux 4.19+ (recommended, including Raspberry Pi 5):** Real-time `local_push` via `/sys/class/hwmon/hwmon*/in0_lcrit_alarm` (`raspberrypi-hwmon`).
+  - **Linux 4.14–4.18 (legacy):** Polling via `/sys/devices/platform/soc/soc:firmware/get_throttled` plus extended throttling sensors.
+
+> [!IMPORTANT]
+> **Disable the built-in `rpi_power` integration first:** Home Assistant Core's built-in *Raspberry Pi Power Supply Checker* (`rpi_power`) pins the legacy `rpi-bad-power==0.1.0` package, which shares the `rpi_bad_power` Python module name with `rpi-bad-power-ng`. If both integrations are installed simultaneously, legacy `0.1.0` can shadow `rpi-bad-power-ng`. Remove the built-in `rpi_power` integration and restart Home Assistant before installing `rpi_power_ng`.
+
+## Installation
+
+### Home Assistant Marketplace (2026.11+) / HACS
+
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=marcomsousa&repository=rpi-bad-power-ng-marketplace&category=integration)
+
+1. Open **Settings → Marketplace** (or **HACS** on Home Assistant < 2026.11).
+2. Click the **⋮** menu in the top-right corner and select **Custom repositories**.
+3. Enter `https://github.com/marcomsousa/rpi-bad-power-ng-marketplace` and choose category **Integration**, then click **Add**.
+4. Find **Raspberry Pi Power Supply Checker NG** and click **Download**.
+5. **Restart Home Assistant**.
+6. Go to **Settings → Devices & services → Add integration**, search for **Raspberry Pi Power Supply Checker NG**, and confirm setup.
+
+### Manual Installation
+
+1. Copy `custom_components/rpi_power_ng` into your Home Assistant `config/custom_components/` directory.
+2. Restart Home Assistant.
+3. Add **Raspberry Pi Power Supply Checker NG** via **Settings → Devices & services**.
+
+## Entities Provided
+
+| Entity | Device Class | Category | Description |
+|---|---|---|---|
+| **Power status** | `problem` | Diagnostic | `Problem` (`on`) when under-voltage is detected; `OK` (`off`) when voltage is normal. Exposes `monitoring_mode` (`push` or `polling`). |
+| **ARM frequency capped** *(legacy `get_throttled` kernels)* | `problem` | Diagnostic | Active ARM frequency capping flag + `occurred_since_boot` attribute. |
+| **Throttled** *(legacy `get_throttled` kernels)* | `problem` | Diagnostic | Active firmware throttling flag + `occurred_since_boot` attribute. |
+| **Soft temperature limit** *(legacy `get_throttled` kernels)* | `problem` | Diagnostic | Active soft temperature limit flag + `occurred_since_boot` attribute. |
+
+## Development
+
+```bash
+uv sync --all-groups
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy custom_components tests
+uv run pytest
+```
+
+## Credits
+
+- Powered by [`marcomsousa/rpi-bad-power-ng`](https://github.com/marcomsousa/rpi-bad-power-ng), an independent continuation of [`shenxn/rpi-bad-power`](https://github.com/shenxn/rpi-bad-power).
+- Inspired by Home Assistant Core's built-in `rpi_power` integration by [@shenxn](https://github.com/shenxn) and [@swetoast](https://github.com/swetoast).
+- Maintained by [@marcomsousa](https://github.com/marcomsousa) under the MIT License.

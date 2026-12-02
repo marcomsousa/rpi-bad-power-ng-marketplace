@@ -1,0 +1,60 @@
+"""Diagnostics support for Raspberry Pi Power Supply Checker NG."""
+
+from __future__ import annotations
+
+from dataclasses import asdict
+from typing import TYPE_CHECKING, Any
+
+import rpi_bad_power
+
+from . import RpiPowerNGConfigEntry, safe_get_throttled_status
+
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+
+
+def _read_diagnostics(entry: RpiPowerNGConfigEntry) -> dict[str, Any]:
+    """Collect live diagnostics from the sysfs reader in an executor thread."""
+    runtime_data = entry.runtime_data
+    client = runtime_data.client
+
+    sysfs_path: str | None = None
+    if hasattr(client, "alarm_path"):
+        sysfs_path = str(client.alarm_path)
+    elif hasattr(client, "throttled_path"):
+        sysfs_path = str(client.throttled_path)
+
+    under_voltage: bool | None = None
+    under_voltage_error: str | None = None
+    try:
+        under_voltage = client.get()
+    except OSError as err:
+        under_voltage_error = str(err)
+
+    throttled = safe_get_throttled_status()
+    throttled_data: dict[str, Any] | None = None
+    if throttled is not None:
+        throttled_data = {
+            **asdict(throttled),
+            "raw_hex": hex(throttled.raw),
+            "any_active": throttled.any_active,
+            "any_occurred": throttled.any_occurred,
+        }
+
+    return {
+        "library_version": getattr(rpi_bad_power, "__version__", "legacy-0.1.x"),
+        "reader_type": type(client).__name__,
+        "supports_push": runtime_data.supports_push,
+        "sysfs_path": sysfs_path,
+        "under_voltage": under_voltage,
+        "under_voltage_error": under_voltage_error,
+        "throttled_status": throttled_data,
+    }
+
+
+async def async_get_config_entry_diagnostics(
+    hass: HomeAssistant,
+    entry: RpiPowerNGConfigEntry,
+) -> dict[str, Any]:
+    """Return diagnostics for a config entry."""
+    return await hass.async_add_executor_job(_read_diagnostics, entry)

@@ -1,0 +1,52 @@
+{
+  "config": {
+    "abort": {
+      "no_devices_found": "Impossible de trouver l'interface sysfs de surveillance de l'alimentation Raspberry Pi sur cet hôte. Assurez-vous d'utiliser un matériel Raspberry Pi compatible avec un noyau Linux 4.14+.",
+      "single_instance_allowed": "Déjà configuré. Une seule configuration est possible."
+    },
+    "step": {
+      "user": {
+        "description": "Souhaitez-vous commencer à surveiller l'état de l'alimentation de votre Raspberry Pi ?",
+        "title": "Raspberry Pi Power Supply Checker NG"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "arm_frequency_capped": {
+        "name": "Fréquence ARM limitée"
+      },
+      "power_status": {
+        "name": "État de l'alimentation"
+      },
+      "soft_temp_limit": {
+        "name": "Limite thermique douce"
+      },
+      "throttled": {
+        "name": "Performances réduites"
+      }
+    }
+  },
+  "exceptions": {
+    "initial_read_failed": {
+      "message": "Impossible de lire l'état initial de l'alimentation du Raspberry Pi : {error}"
+    },
+    "under_voltage_not_supported": {
+      "message": "La surveillance de sous-tension n'est pas prise en charge sur cet appareil."
+    }
+  },
+  "issues": {
+    "under_voltage_detected": {
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "description": "Votre appareil a signalé une condition de basse tension. Le Raspberry Pi surveille son entrée d'alimentation et enregistre un événement de sous-tension lorsque la tension chute en dessous d'environ 4,63 V. Cela peut entraîner une instabilité, des redémarrages inattendus, de faibles performances, une corruption du stockage ou un fonctionnement peu fiable de Home Assistant.\n\nLes causes courantes incluent :\n\n- Une alimentation incapable de fournir un courant suffisant.\n- Un câble d'alimentation USB de mauvaise qualité ou endommagé provoquant une chute de tension.\n- Des périphériques USB très gourmands connectés au système.\n- Des connexions d'alimentation mal branchées.\n\nPour résoudre ce problème :\n\n- Passez à une alimentation et un câble de meilleure qualité.\n- Débranchez les périphériques USB inutiles et vérifiez si l'avertissement disparaît.\n\nAprès avoir corrigé le problème d'alimentation, surveillez le système pour vous assurer qu'aucun nouvel événement de sous-tension n'est signalé.",
+            "title": "Sous-tension détectée"
+          }
+        }
+      },
+      "title": "Sous-tension détectée"
+    }
+  },
+  "title": "Raspberry Pi Power Supply Checker NG"
+}

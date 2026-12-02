@@ -1,0 +1,52 @@
+{
+  "config": {
+    "abort": {
+      "no_devices_found": "Die sysfs-Schnittstelle zur Stromversorgungsüberwachung des Raspberry Pi wurde auf diesem Host nicht gefunden. Stelle sicher, dass du unterstützte Raspberry-Pi-Hardware mit Linux-Kernel 4.14+ verwendest.",
+      "single_instance_allowed": "Bereits konfiguriert. Es ist nur eine einzige Konfiguration möglich."
+    },
+    "step": {
+      "user": {
+        "description": "Möchtest du die Überwachung der Stromversorgung deines Raspberry Pi starten?",
+        "title": "Raspberry Pi Power Supply Checker NG"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "arm_frequency_capped": {
+        "name": "ARM-Frequenz begrenzt"
+      },
+      "power_status": {
+        "name": "Stromversorgungsstatus"
+      },
+      "soft_temp_limit": {
+        "name": "Weiches Temperaturlimit"
+      },
+      "throttled": {
+        "name": "Gedrosselt"
+      }
+    }
+  },
+  "exceptions": {
+    "initial_read_failed": {
+      "message": "Fehler beim Lesen des initialen Raspberry-Pi-Stromstatus: {error}"
+    },
+    "under_voltage_not_supported": {
+      "message": "Die Unterspannungsüberwachung wird auf diesem Gerät nicht unterstützt."
+    }
+  },
+  "issues": {
+    "under_voltage_detected": {
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "description": "Dein Gerät hat eine Unterspannung gemeldet. Der Raspberry Pi überwacht seinen Stromeingang und zeichnet ein Unterspannungsereignis auf, wenn die Versorgungsspannung unter ca. 4,63 V fällt. Dies kann zu Instabilität, unerwarteten Neustarts, schlechter Leistung, Speicherbeschädigung oder einem unzuverlässigen Betrieb von Home Assistant führen.\n\nHäufige Ursachen sind:\n\n- Ein Netzteil, das nicht genügend Strom liefern kann.\n- Ein minderwertiges oder beschädigtes USB-Stromkabel, das einen Spannungsabfall verursacht.\n- Stromhungrige USB-Geräte, die am System angeschlossen sind.\n- Lockere Stromverbindungen.\n\nSo behebst du das Problem:\n\n- Wechsle zu einem hochwertigeren Netzteil und Kabel.\n- Trenne nicht benötigte USB-Geräte und prüfe, ob die Warnung verschwindet.\n\nÜberwache das System nach Behebung des Stromversorgungsproblems weiter, um sicherzustellen, dass keine weiteren Unterspannungsereignisse gemeldet werden.",
+            "title": "Unterspannung erkannt"
+          }
+        }
+      },
+      "title": "Unterspannung erkannt"
+    }
+  },
+  "title": "Raspberry Pi Power Supply Checker NG"
+}

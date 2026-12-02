@@ -1,0 +1,18 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "power_status": {
+        "default": "mdi:raspberry-pi"
+      },
+      "arm_frequency_capped": {
+        "default": "mdi:speedometer-slow"
+      },
+      "throttled": {
+        "default": "mdi:gauge-low"
+      },
+      "soft_temp_limit": {
+        "default": "mdi:thermometer-alert"
+      }
+    }
+  }
+}
