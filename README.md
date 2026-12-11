@@ -29,9 +29,6 @@ Home Assistant Core's built-in `rpi_power` integration still relies on `rpi-bad-
   - **Linux 4.19+ (recommended, including Raspberry Pi 5):** Real-time `local_push` via `/sys/class/hwmon/hwmon*/in0_lcrit_alarm` (`raspberrypi-hwmon`).
   - **Linux 4.14–4.18 (legacy):** Polling via `/sys/devices/platform/soc/soc:firmware/get_throttled` plus extended throttling sensors.
 
-> [!NOTE]
-> **Built-in `rpi_power` isolation:** `rpi_power_ng` imports the dedicated `rpi_bad_power_ng` Python namespace so it cannot be shadowed if Home Assistant Core's built-in *Raspberry Pi Power Supply Checker* (`rpi_power`, pinning `rpi-bad-power==0.1.0`) is also installed. We still recommend removing the built-in `rpi_power` integration to avoid duplicate power-status entities.
-
 ## Installation
 
 ### Home Assistant Marketplace (2026.11+) / HACS
