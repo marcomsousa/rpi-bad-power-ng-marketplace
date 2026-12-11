@@ -1,4 +1,6 @@
 {
   "name": "Raspberry Pi Power Supply Checker NG",
-  "homeassistant": "2026.3.0"
+  "homeassistant": "2026.3.0",
+  "zip_release": true,
+  "filename": "rpi_power_ng.zip"
 }

@@ -12,8 +12,10 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import (
+    PERCENTAGE,
     REVOLUTIONS_PER_MINUTE,
     EntityCategory,
+    UnitOfElectricCurrent,
     UnitOfFrequency,
     UnitOfTemperature,
 )
@@ -24,7 +26,7 @@ from . import RpiHardwareCoordinator, RpiPowerNGConfigEntry, build_device_info
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from rpi_bad_power import HardwareMetrics
+    from rpi_bad_power_ng import HardwareMetrics
 
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -47,6 +49,19 @@ def _fan_attrs(metrics: HardwareMetrics) -> dict[str, Any]:
         attrs["pwm"] = metrics.fan.pwm
     if metrics.fan.pwm_percent is not None:
         attrs["pwm_percent"] = metrics.fan.pwm_percent
+    if metrics.fan.cooling_state is not None:
+        attrs["cooling_state"] = metrics.fan.cooling_state
+    if metrics.fan.cooling_max_state is not None:
+        attrs["cooling_max_state"] = metrics.fan.cooling_max_state
+    return attrs
+
+
+def _fan_pwm_attrs(metrics: HardwareMetrics) -> dict[str, Any]:
+    if metrics.fan is None:
+        return {}
+    attrs: dict[str, Any] = {}
+    if metrics.fan.pwm is not None:
+        attrs["pwm"] = metrics.fan.pwm
     if metrics.fan.cooling_state is not None:
         attrs["cooling_state"] = metrics.fan.cooling_state
     if metrics.fan.cooling_max_state is not None:
@@ -115,6 +130,17 @@ HARDWARE_SENSOR_DESCRIPTIONS: tuple[RpiHardwareSensorDescription, ...] = (
         attrs_fn=_fan_attrs,
     ),
     RpiHardwareSensorDescription(
+        key="fan_pwm",
+        translation_key="fan_pwm",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        suggested_display_precision=1,
+        available_fn=lambda m: m.fan is not None and m.fan.pwm_percent is not None,
+        value_fn=lambda m: m.fan.pwm_percent if m.fan is not None else None,
+        attrs_fn=_fan_pwm_attrs,
+    ),
+    RpiHardwareSensorDescription(
         key="cpu_frequency",
         translation_key="cpu_frequency",
         device_class=SensorDeviceClass.FREQUENCY,
@@ -155,7 +181,7 @@ async def async_setup_entry(
     coordinator = runtime_data.hardware_coordinator
     metrics = coordinator.data
 
-    entities = [
+    entities: list[SensorEntity] = [
         RaspberryPiHardwareSensor(
             config_entry,
             coordinator,
@@ -164,6 +190,14 @@ async def async_setup_entry(
         for description in HARDWARE_SENSOR_DESCRIPTIONS
         if description.available_fn(metrics)
     ]
+
+    if runtime_data.board_info.psu_max_current_ma is not None:
+        entities.append(
+            RaspberryPiPsuMaxCurrentSensor(
+                config_entry,
+                runtime_data.board_info.psu_max_current_ma,
+            )
+        )
 
     if entities:
         async_add_entities(entities)
@@ -211,3 +245,29 @@ class RaspberryPiHardwareSensor(
         if self.entity_description.attrs_fn is None:
             return None
         return self.entity_description.attrs_fn(self.coordinator.data) or None
+
+
+class RaspberryPiPsuMaxCurrentSensor(SensorEntity):
+    """Diagnostic sensor reporting Pi 5 negotiated USB-PD PSU max current."""
+
+    _attr_device_class = SensorDeviceClass.CURRENT
+    _attr_native_unit_of_measurement = UnitOfElectricCurrent.MILLIAMPERE
+    _attr_suggested_unit_of_measurement = UnitOfElectricCurrent.AMPERE
+    _attr_suggested_display_precision = 1
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_translation_key = "psu_max_current"
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+
+    def __init__(
+        self,
+        config_entry: RpiPowerNGConfigEntry,
+        psu_max_current_ma: int,
+    ) -> None:
+        """Initialize the negotiated PSU max current sensor."""
+        self._attr_unique_id = f"{config_entry.entry_id}_psu_max_current"
+        self._attr_native_value = psu_max_current_ma
+        self._attr_device_info = build_device_info(
+            config_entry.entry_id,
+            config_entry.runtime_data.board_info,
+        )

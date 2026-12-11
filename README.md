@@ -9,17 +9,17 @@ Next-generation **Home Assistant Marketplace / HACS** custom integration (`rpi_p
 
 ## Why NG?
 
-Home Assistant Core's built-in `rpi_power` integration still relies on the unmaintained `rpi-bad-power==0.1.0` (from 2019) and polls every 30 seconds—missing brief under-voltage sags and crashing on transient sysfs read errors.
+Home Assistant Core's built-in `rpi_power` integration still relies on `rpi-bad-power==0.1.0` (released in 2020) and polls every 30 seconds—missing brief under-voltage sags and crashing on transient sysfs read errors.
 
 **Raspberry Pi Power Supply Checker NG** upgrades the experience end to end:
 
 - **Real-time kernel push (`local_push`)** — Uses Linux `sysfs_notify` (`POLLPRI | POLLERR`) on `in0_lcrit_alarm` (Linux 4.19+ through Raspberry Pi 5) to detect transient voltage sags immediately with zero polling overhead, falling back automatically to polling on Linux 4.14–4.18 kernels.
 - **Resilient error recovery** — Handles transient sysfs I/O and permission errors gracefully by marking entities unavailable and automatically resuming when the sysfs file recovers.
 - **Actionable Repair issues** — Creates a persistent, fixable Home Assistant Repair issue whenever under-voltage is detected (and avoids spurious "Voltage normalized" logs on boot).
-- **Rich Raspberry Pi device identity** — Automatically populates `model`, hardware revision, serial number (redacted in diagnostics), and Linux kernel version on the Home Assistant device page.
-- **Auto-discovered hardware & thermal diagnostic sensors** — Exposes CPU temperature, Raspberry Pi 5 RP1 temperature, active cooler fan speed (RPM + PWM % & cooling level), CPU frequency (MHz + governor), and NVMe SSD temperature purely from read-only Linux `hwmon` / `cpufreq` (only sensors present on your host are created).
-- **Extended `get_throttled` diagnostic sensors** — Automatically exposes `ARM frequency capped`, `Throttled`, and `Soft temperature limit` binary sensors (with `occurred_since_boot` attributes) on kernels providing the `get_throttled` sysfs file.
-- **Built-in Diagnostics** — Download sanitized reader, sysfs path, push capability, and throttling telemetry directly from the device page.
+- **Rich Raspberry Pi device identity** — Automatically populates `model`, `model_id` (SoC processor), hardware revision, serial number (redacted in diagnostics), and Linux kernel version on the Home Assistant device page.
+- **Auto-discovered hardware & thermal diagnostic sensors** — Exposes CPU temperature, Raspberry Pi 5 RP1 temperature, active cooler / PoE HAT fan speed (`RPM`) and PWM duty cycle (`%`), CPU frequency (`MHz` + governor), NVMe SSD temperature + thermal alarm, and Raspberry Pi 5 negotiated USB-PD PSU max current (`A`) purely from read-only Linux `hwmon` / `cpufreq` / Device Tree (only sensors present on your host are created).
+- **Extended `get_throttled` diagnostic sensors** — Automatically exposes `ARM frequency capped`, `Throttled`, and `Soft temperature limit` binary sensors (with `occurred_since_boot` attributes) via a single shared coordinator on kernels providing the `get_throttled` sysfs file.
+- **Built-in Diagnostics** — Download sanitized reader, sysfs path, push capability, throttling telemetry, `board_info`, and `hardware_metrics` directly from the device page.
 - **Zero external system tools** — Pure read-only Linux sysfs access; works natively on Home Assistant OS and Docker containers without `vcgencmd` or root privileges.
 
 ## Compatibility
@@ -29,8 +29,8 @@ Home Assistant Core's built-in `rpi_power` integration still relies on the unmai
   - **Linux 4.19+ (recommended, including Raspberry Pi 5):** Real-time `local_push` via `/sys/class/hwmon/hwmon*/in0_lcrit_alarm` (`raspberrypi-hwmon`).
   - **Linux 4.14–4.18 (legacy):** Polling via `/sys/devices/platform/soc/soc:firmware/get_throttled` plus extended throttling sensors.
 
-> [!IMPORTANT]
-> **Disable the built-in `rpi_power` integration first:** Home Assistant Core's built-in *Raspberry Pi Power Supply Checker* (`rpi_power`) pins the legacy `rpi-bad-power==0.1.0` package, which shares the `rpi_bad_power` Python module name with `rpi-bad-power-ng`. If both integrations are installed simultaneously, legacy `0.1.0` can shadow `rpi-bad-power-ng`. Remove the built-in `rpi_power` integration and restart Home Assistant before installing `rpi_power_ng`.
+> [!NOTE]
+> **Built-in `rpi_power` isolation:** `rpi_power_ng` imports the dedicated `rpi_bad_power_ng` Python namespace so it cannot be shadowed if Home Assistant Core's built-in *Raspberry Pi Power Supply Checker* (`rpi_power`, pinning `rpi-bad-power==0.1.0`) is also installed. We still recommend removing the built-in `rpi_power` integration to avoid duplicate power-status entities.
 
 ## Installation
 
@@ -59,8 +59,11 @@ Home Assistant Core's built-in `rpi_power` integration still relies on the unmai
 | **CPU temperature** | `temperature` | Diagnostic | SoC / CPU temperature (`°C`) from `cpu_thermal` / `thermal_zone*`. |
 | **RP1 temperature** *(Raspberry Pi 5)* | `temperature` | Diagnostic | RP1 I/O controller die temperature (`°C`) from `rp1_adc`. |
 | **Cooling fan speed** *(PWM fan)* | — (`RPM`) | Diagnostic | Active cooler speed (`RPM`) plus `pwm`, `pwm_percent`, and `cooling_state` attributes. |
+| **Cooling fan duty cycle** *(PWM / PoE HAT fan)* | — (`%`) | Diagnostic | Fan PWM duty cycle (`%`) plus `pwm`, `cooling_state`, and `cooling_max_state` attributes. |
 | **CPU frequency** | `frequency` | Diagnostic | Current CPU scaling frequency (`MHz`) plus `min_mhz`, `max_mhz`, and `governor` attributes. |
 | **NVMe temperature** *(NVMe SSD)* | `temperature` | Diagnostic | NVMe composite temperature (`°C`) plus `max_c`, `crit_c`, and `alarm` attributes. |
+| **NVMe thermal alarm** *(NVMe SSD)* | `heat` | Diagnostic | `On` (`Problem`) when the NVMe controller asserts `temp1_alarm`. |
+| **Power supply max current** *(Raspberry Pi 5)* | `current` | Diagnostic | Negotiated USB-PD / bootloader max supply current (e.g., `5.0 A` vs `3.0 A`). |
 | **ARM frequency capped** *(legacy `get_throttled` kernels)* | `problem` | Diagnostic | Active ARM frequency capping flag + `occurred_since_boot` attribute. |
 | **Throttled** *(legacy `get_throttled` kernels)* | `problem` | Diagnostic | Active firmware throttling flag + `occurred_since_boot` attribute. |
 | **Soft temperature limit** *(legacy `get_throttled` kernels)* | `problem` | Diagnostic | Active soft temperature limit flag + `occurred_since_boot` attribute. |

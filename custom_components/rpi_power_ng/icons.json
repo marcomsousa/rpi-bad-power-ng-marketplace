@@ -2,7 +2,11 @@
   "entity": {
     "binary_sensor": {
       "power_status": {
-        "default": "mdi:raspberry-pi"
+        "default": "mdi:raspberry-pi",
+        "state": {
+          "on": "mdi:flash-alert",
+          "off": "mdi:raspberry-pi"
+        }
       },
       "arm_frequency_capped": {
         "default": "mdi:speedometer-slow"
@@ -12,6 +16,13 @@
       },
       "soft_temp_limit": {
         "default": "mdi:thermometer-alert"
+      },
+      "nvme_thermal_alarm": {
+        "default": "mdi:harddisk",
+        "state": {
+          "on": "mdi:thermometer-alert",
+          "off": "mdi:harddisk"
+        }
       }
     },
     "sensor": {
@@ -24,11 +35,17 @@
       "fan_speed": {
         "default": "mdi:fan"
       },
+      "fan_pwm": {
+        "default": "mdi:fan"
+      },
       "cpu_frequency": {
         "default": "mdi:sine-wave"
       },
       "nvme_temperature": {
         "default": "mdi:harddisk"
+      },
+      "psu_max_current": {
+        "default": "mdi:current-dc"
       }
     }
   }

@@ -14,4 +14,5 @@ DESCRIPTION_UNDER_VOLTAGE: Final = (
     " for your Raspberry Pi."
 )
 
-WATCHER_RETRY_DELAY: Final[float] = 30.0
+WATCHER_RETRY_MIN_DELAY: Final[float] = 5.0
+WATCHER_RETRY_MAX_DELAY: Final[float] = 60.0

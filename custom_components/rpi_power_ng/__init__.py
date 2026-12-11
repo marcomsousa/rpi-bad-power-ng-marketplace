@@ -5,13 +5,16 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import timedelta
 import logging
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
-import rpi_bad_power
-from rpi_bad_power import (
+from rpi_bad_power_ng import (
     BoardInfo,
     HardwareMetrics,
+    ThrottledStatus,
     UnderVoltage,
+    get_board_info,
+    get_hardware_metrics,
+    get_throttled_status,
     new_under_voltage,
 )
 
@@ -20,13 +23,11 @@ from homeassistant.const import Platform
 from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import DOMAIN, ISSUE_UNDER_VOLTAGE
 
 if TYPE_CHECKING:
-    from rpi_bad_power import ThrottledStatus
-
     from homeassistant.core import HomeAssistant
 
 _LOGGER = logging.getLogger(__name__)
@@ -50,11 +51,43 @@ class RpiHardwareCoordinator(DataUpdateCoordinator[HardwareMetrics]):
             config_entry=config_entry,
             name=f"{DOMAIN}_hardware",
             update_interval=HARDWARE_SCAN_INTERVAL,
+            always_update=False,
         )
 
     async def _async_update_data(self) -> HardwareMetrics:
         """Read thermal, fan, CPU frequency, and NVMe sysfs metrics in executor."""
-        return await self.hass.async_add_executor_job(safe_get_hardware_metrics)
+        return await self.hass.async_add_executor_job(get_hardware_metrics)
+
+
+class RpiThrottledCoordinator(DataUpdateCoordinator[ThrottledStatus]):
+    """Coordinator polling the legacy ``get_throttled`` firmware bitmask once."""
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        config_entry: RpiPowerNGConfigEntry,
+    ) -> None:
+        """Initialize the throttled bitmask coordinator."""
+        super().__init__(
+            hass,
+            _LOGGER,
+            config_entry=config_entry,
+            name=f"{DOMAIN}_throttled",
+            update_interval=HARDWARE_SCAN_INTERVAL,
+            always_update=False,
+        )
+
+    async def _async_update_data(self) -> ThrottledStatus:
+        """Read and decode ``get_throttled`` in an executor thread."""
+        try:
+            status = await self.hass.async_add_executor_job(get_throttled_status)
+        except OSError as err:
+            raise UpdateFailed(
+                f"Failed to read Raspberry Pi throttled status: {err}"
+            ) from err
+        if status is None:
+            raise UpdateFailed("Raspberry Pi get_throttled sysfs file is unavailable")
+        return status
 
 
 @dataclass(slots=True)
@@ -64,8 +97,7 @@ class RpiPowerRuntimeData:
     client: UnderVoltage
     initial_under_voltage: bool
     supports_push: bool
-    throttled_supported: bool
-    initial_throttled: ThrottledStatus | None
+    throttled_coordinator: RpiThrottledCoordinator | None
     board_info: BoardInfo
     hardware_coordinator: RpiHardwareCoordinator
 
@@ -74,34 +106,12 @@ type RpiPowerNGConfigEntry = ConfigEntry[RpiPowerRuntimeData]
 
 
 def safe_get_throttled_status() -> ThrottledStatus | None:
-    """Read decoded ``get_throttled`` bitmask if exposed by library and kernel."""
-    reader: Any = getattr(rpi_bad_power, "get_throttled_status", None)
-    if not callable(reader):
-        return None
+    """Read decoded ``get_throttled`` bitmask if exposed by kernel."""
     try:
-        result: ThrottledStatus | None = reader()
+        return get_throttled_status()
     except OSError as err:
         _LOGGER.debug("Failed to read get_throttled status: %s", err)
         return None
-    return result
-
-
-def safe_get_board_info() -> BoardInfo:
-    """Read Raspberry Pi board identity if exposed by the installed library."""
-    reader: Any = getattr(rpi_bad_power, "get_board_info", None)
-    if not callable(reader):
-        return BoardInfo()
-    result: BoardInfo = reader()
-    return result
-
-
-def safe_get_hardware_metrics() -> HardwareMetrics:
-    """Read Raspberry Pi sysfs hardware metrics if exposed by the installed library."""
-    reader: Any = getattr(rpi_bad_power, "get_hardware_metrics", None)
-    if not callable(reader):
-        return HardwareMetrics()
-    result: HardwareMetrics = reader()
-    return result
 
 
 def build_device_info(entry_id: str, board_info: BoardInfo) -> DeviceInfo:
@@ -117,6 +127,7 @@ def build_device_info(entry_id: str, board_info: BoardInfo) -> DeviceInfo:
         manufacturer="Raspberry Pi",
         name="Raspberry Pi",
         model=board_info.model,
+        model_id=board_info.processor,
         hw_version=hw_version,
         serial_number=board_info.serial_number,
         sw_version=board_info.kernel_version,
@@ -128,13 +139,6 @@ async def async_setup_entry(
     entry: RpiPowerNGConfigEntry,
 ) -> bool:
     """Set up Raspberry Pi Power Supply Checker NG from a config entry."""
-    if getattr(rpi_bad_power, "__version__", None) is None:
-        _LOGGER.warning(
-            "Detected legacy rpi-bad-power shadowing rpi-bad-power-ng; "
-            "remove the built-in Raspberry Pi Power Supply Checker (rpi_power) "
-            "integration and restart Home Assistant to enable real-time push monitoring"
-        )
-
     client = await hass.async_add_executor_job(new_under_voltage)
     if client is None:
         raise ConfigEntryError(
@@ -151,9 +155,14 @@ async def async_setup_entry(
             translation_placeholders={"error": str(err)},
         ) from err
 
-    supports_push = bool(getattr(client, "supports_push", False))
+    supports_push = client.supports_push
     initial_throttled = await hass.async_add_executor_job(safe_get_throttled_status)
-    board_info = await hass.async_add_executor_job(safe_get_board_info)
+    throttled_coordinator: RpiThrottledCoordinator | None = None
+    if initial_throttled is not None:
+        throttled_coordinator = RpiThrottledCoordinator(hass, entry)
+        throttled_coordinator.async_set_updated_data(initial_throttled)
+
+    board_info = await hass.async_add_executor_job(get_board_info)
 
     hardware_coordinator = RpiHardwareCoordinator(hass, entry)
     await hardware_coordinator.async_config_entry_first_refresh()
@@ -162,8 +171,7 @@ async def async_setup_entry(
         client=client,
         initial_under_voltage=initial_under_voltage,
         supports_push=supports_push,
-        throttled_supported=initial_throttled is not None,
-        initial_throttled=initial_throttled,
+        throttled_coordinator=throttled_coordinator,
         board_info=board_info,
         hardware_coordinator=hardware_coordinator,
     )

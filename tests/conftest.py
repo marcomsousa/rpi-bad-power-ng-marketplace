@@ -6,7 +6,7 @@ import asyncio
 from typing import TYPE_CHECKING, Self
 
 import pytest
-from rpi_bad_power import BoardInfo, HardwareMetrics, RpiBadPowerError, UnderVoltage
+from rpi_bad_power_ng import BoardInfo, HardwareMetrics, RpiBadPowerError, UnderVoltage
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable
@@ -25,15 +25,15 @@ def auto_enable_custom_integrations(
 def default_empty_board_and_hardware(monkeypatch: pytest.MonkeyPatch) -> None:
     """Isolate tests from the host machine's real /proc and /sys files."""
     monkeypatch.setattr(
-        "custom_components.rpi_power_ng.safe_get_board_info",
+        "custom_components.rpi_power_ng.get_board_info",
         lambda: BoardInfo(),
     )
     monkeypatch.setattr(
-        "custom_components.rpi_power_ng.safe_get_hardware_metrics",
+        "custom_components.rpi_power_ng.get_hardware_metrics",
         lambda: HardwareMetrics(),
     )
     monkeypatch.setattr(
-        "custom_components.rpi_power_ng.diagnostics.safe_get_hardware_metrics",
+        "custom_components.rpi_power_ng.diagnostics.get_hardware_metrics",
         lambda: HardwareMetrics(),
     )
 
@@ -84,6 +84,8 @@ class FakeUnderVoltage(UnderVoltage):
         self._supports_push = supports_push
         self._watch_streams = list(watch_streams) if watch_streams is not None else []
         self._watchers: list[FakeAsyncWatcher] = []
+        self.get_calls = 0
+        self.emit_initial_args: list[bool] = []
         if alarm_path is not None:
             self.alarm_path = alarm_path
 
@@ -92,13 +94,14 @@ class FakeUnderVoltage(UnderVoltage):
         return self._supports_push
 
     def get(self) -> bool:
+        self.get_calls += 1
         item = self._values.pop(0) if len(self._values) > 1 else self._values[0]
         if isinstance(item, BaseException):
             raise item
         return item
 
     def async_watch(self, *, emit_initial: bool = True) -> FakeAsyncWatcher:  # type: ignore[override]
-        del emit_initial
+        self.emit_initial_args.append(emit_initial)
         events = self._watch_streams.pop(0) if self._watch_streams else []
         watcher = FakeAsyncWatcher(events)
         self._watchers.append(watcher)

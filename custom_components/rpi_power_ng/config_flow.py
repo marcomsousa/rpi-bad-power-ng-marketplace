@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from rpi_bad_power import new_under_voltage
+from rpi_bad_power_ng import new_under_voltage
 
 from homeassistant.config_entries import ConfigFlow
 

@@ -16,6 +16,9 @@
       "arm_frequency_capped": {
         "name": "ARM frequency capped"
       },
+      "nvme_thermal_alarm": {
+        "name": "NVMe thermal alarm"
+      },
       "power_status": {
         "name": "Power status"
       },
@@ -33,11 +36,17 @@
       "cpu_temperature": {
         "name": "CPU temperature"
       },
+      "fan_pwm": {
+        "name": "Cooling fan duty cycle"
+      },
       "fan_speed": {
         "name": "Cooling fan speed"
       },
       "nvme_temperature": {
         "name": "NVMe temperature"
+      },
+      "psu_max_current": {
+        "name": "Power supply max current"
       },
       "rp1_temperature": {
         "name": "RP1 temperature"

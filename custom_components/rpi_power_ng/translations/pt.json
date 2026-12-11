@@ -16,6 +16,9 @@
       "arm_frequency_capped": {
         "name": "Frequência ARM limitada"
       },
+      "nvme_thermal_alarm": {
+        "name": "Alarme térmico NVMe"
+      },
       "power_status": {
         "name": "Estado da alimentação"
       },
@@ -33,11 +36,17 @@
       "cpu_temperature": {
         "name": "Temperatura da CPU"
       },
+      "fan_pwm": {
+        "name": "Ciclo de trabalho da ventoinha"
+      },
       "fan_speed": {
         "name": "Velocidade da ventoinha"
       },
       "nvme_temperature": {
         "name": "Temperatura NVMe"
+      },
+      "psu_max_current": {
+        "name": "Corrente máxima da fonte"
       },
       "rp1_temperature": {
         "name": "Temperatura RP1"

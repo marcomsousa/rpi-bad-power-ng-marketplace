@@ -1,12 +1,12 @@
 [project]
 name = "rpi-bad-power-ng-marketplace"
-version = "0.2.0"
+version = "0.3.0"
 description = "Home Assistant Marketplace / HACS custom integration for real-time Raspberry Pi power supply health monitoring."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.14.2"
 dependencies = [
-    "rpi-bad-power-ng==0.3.0",
+    "rpi-bad-power-ng==0.4.0",
 ]
 
 [dependency-groups]
@@ -94,4 +94,5 @@ exclude_lines = [
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+filterwarnings = ["error"]
 addopts = "-vv --cov --cov-report=term-missing"

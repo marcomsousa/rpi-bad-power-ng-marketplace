@@ -5,6 +5,25 @@ All notable changes to **Raspberry Pi Power Supply Checker NG** will be document
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-11
+
+### Added
+- **Isolated `rpi_bad_power_ng` namespace** (`rpi-bad-power-ng==0.4.0`): eliminates legacy `rpi-bad-power==0.1.0` module shadowing when co-installed alongside Home Assistant Core's built-in `rpi_power`.
+- **New diagnostic entities**:
+  - **Cooling fan duty cycle** (`%`) — exposes PWM duty cycle as a numeric `MEASUREMENT` sensor (works for both active coolers and tachometer-less PoE / PoE+ HAT fans).
+  - **NVMe thermal alarm** (`BinarySensorDeviceClass.HEAT`) — exposes `nvme.alarm` directly.
+  - **Power supply max current** (`SensorDeviceClass.CURRENT`) — exposes Raspberry Pi 5 negotiated USB-PD current limit (`psu_max_current_ma`, e.g., `5.0 A` vs `3.0 A`).
+- **Enriched `DeviceInfo.model_id`** populated from decoded Raspberry Pi SoC processor (`board_info.processor`, e.g., `BCM2712`), plus state-based icons (`mdi:flash-alert` / `mdi:thermometer-alert`) in `icons.json`.
+- **Marketplace `zip_release` packaging** (`hacs.json` + `.github/workflows/release.yml` publishing `rpi_power_ng.zip`).
+
+### Fixed
+- **Push-mode reliability & race fixes**:
+  - Guarded `RaspberryPiPowerBinarySensor.async_update()` against concurrent `homeassistant.update_entity` calls while the push watcher task is active.
+  - Switched `_async_watch_loop()` to `emit_initial=True` with exponential backoff (`5s`–`60s`) so voltage transitions during startup/reconnect are never missed.
+- **Single-read coordinators & diagnostics**:
+  - Added `RpiThrottledCoordinator` so the 3 legacy `get_throttled` binary sensors share one sysfs read per 30 s, and set `always_update=False` on coordinators.
+  - Enforced a single `get_throttled` read inside `diagnostics.py` for `UnderVoltageLegacy`.
+
 ## [0.2.0] - 2026-12-02
 
 ### Added

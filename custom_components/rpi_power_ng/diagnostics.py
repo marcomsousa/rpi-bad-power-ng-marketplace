@@ -5,17 +5,20 @@ from __future__ import annotations
 from dataclasses import asdict
 from typing import TYPE_CHECKING, Any
 
-import rpi_bad_power
+import rpi_bad_power_ng
+from rpi_bad_power_ng import (
+    UNDERVOLTAGE_STICKY_BIT,
+    UnderVoltageLegacy,
+    get_hardware_metrics,
+)
 
 from homeassistant.components.diagnostics import async_redact_data
 
-from . import (
-    RpiPowerNGConfigEntry,
-    safe_get_hardware_metrics,
-    safe_get_throttled_status,
-)
+from . import RpiPowerNGConfigEntry, safe_get_throttled_status
 
 if TYPE_CHECKING:
+    from rpi_bad_power_ng import ThrottledStatus
+
     from homeassistant.core import HomeAssistant
 
 TO_REDACT: set[str] = {"serial_number"}
@@ -34,12 +37,23 @@ def _read_diagnostics(entry: RpiPowerNGConfigEntry) -> dict[str, Any]:
 
     under_voltage: bool | None = None
     under_voltage_error: str | None = None
-    try:
-        under_voltage = client.get()
-    except OSError as err:
-        under_voltage_error = str(err)
+    throttled: ThrottledStatus | None = None
 
-    throttled = safe_get_throttled_status()
+    if isinstance(client, UnderVoltageLegacy):
+        try:
+            throttled = client.get_throttled_status()
+            under_voltage = (
+                throttled.raw & UNDERVOLTAGE_STICKY_BIT
+            ) == UNDERVOLTAGE_STICKY_BIT
+        except OSError as err:
+            under_voltage_error = str(err)
+    else:
+        try:
+            under_voltage = client.get()
+        except OSError as err:
+            under_voltage_error = str(err)
+        throttled = safe_get_throttled_status()
+
     throttled_data: dict[str, Any] | None = None
     if throttled is not None:
         throttled_data = {
@@ -49,10 +63,10 @@ def _read_diagnostics(entry: RpiPowerNGConfigEntry) -> dict[str, Any]:
             "any_occurred": throttled.any_occurred,
         }
 
-    hardware = safe_get_hardware_metrics()
+    hardware = get_hardware_metrics()
 
     return {
-        "library_version": getattr(rpi_bad_power, "__version__", "legacy-0.1.x"),
+        "library_version": rpi_bad_power_ng.__version__,
         "reader_type": type(client).__name__,
         "supports_push": runtime_data.supports_push,
         "sysfs_path": sysfs_path,
@@ -61,6 +75,9 @@ def _read_diagnostics(entry: RpiPowerNGConfigEntry) -> dict[str, Any]:
         "throttled_status": throttled_data,
         "board_info": asdict(runtime_data.board_info),
         "hardware_metrics": asdict(hardware),
+        "hardware_coordinator_last_update_success": (
+            runtime_data.hardware_coordinator.last_update_success
+        ),
     }
 
 

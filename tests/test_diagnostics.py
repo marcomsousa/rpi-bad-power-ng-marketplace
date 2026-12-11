@@ -5,7 +5,14 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from pytest_homeassistant_custom_component.common import MockConfigEntry
-from rpi_bad_power import ThrottledStatus, UnderVoltageLegacy, UnderVoltageNew
+import rpi_bad_power_ng
+from rpi_bad_power_ng import (
+    BoardInfo,
+    HardwareMetrics,
+    ThrottledStatus,
+    UnderVoltageLegacy,
+    UnderVoltageNew,
+)
 
 from custom_components.rpi_power_ng.const import DOMAIN, NAME
 from custom_components.rpi_power_ng.diagnostics import (
@@ -47,19 +54,21 @@ async def test_diagnostics_hwmon_reader(
 
     result = await async_get_config_entry_diagnostics(hass, entry)
 
+    assert result["library_version"] == rpi_bad_power_ng.__version__
     assert result["reader_type"] == "UnderVoltageNew"
     assert result["sysfs_path"] == str(hwmon_dir / "in0_lcrit_alarm")
     assert result["under_voltage"] is False
     assert result["under_voltage_error"] is None
     assert result["throttled_status"] is None
+    assert result["hardware_coordinator_last_update_success"] is True
 
 
-async def test_diagnostics_legacy_reader_and_throttled(
+async def test_diagnostics_legacy_reader_single_read_invariant(
     hass: HomeAssistant,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Test diagnostics with a real UnderVoltageLegacy sysfs file and bitmask."""
+    """Test UnderVoltageLegacy diagnostics performs a single get_throttled read."""
     throttled_file = tmp_path / "get_throttled"
     throttled_file.write_text("50005\n", encoding="utf-8")
 
@@ -69,9 +78,55 @@ async def test_diagnostics_legacy_reader_and_throttled(
     monkeypatch.setattr(
         "custom_components.rpi_power_ng.safe_get_throttled_status", lambda: sample
     )
+
+    entry = MockConfigEntry(domain=DOMAIN, title=NAME)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    throttled_reads = 0
+    orig_get_throttled_status = UnderVoltageLegacy.get_throttled_status
+
+    def _counting_read(self: UnderVoltageLegacy) -> ThrottledStatus:
+        nonlocal throttled_reads
+        throttled_reads += 1
+        return orig_get_throttled_status(self)
+
+    monkeypatch.setattr(UnderVoltageLegacy, "get_throttled_status", _counting_read)
+
+    def _forbid_second_read() -> ThrottledStatus | None:
+        raise AssertionError("diagnostics should not perform a second throttled read")
+
     monkeypatch.setattr(
         "custom_components.rpi_power_ng.diagnostics.safe_get_throttled_status",
-        lambda: sample,
+        _forbid_second_read,
+    )
+
+    result = await async_get_config_entry_diagnostics(hass, entry)
+
+    assert throttled_reads == 1
+    assert result["reader_type"] == "UnderVoltageLegacy"
+    assert result["sysfs_path"] == str(throttled_file)
+    assert result["under_voltage"] is True
+    assert result["throttled_status"]["raw_hex"] == "0x50005"
+    assert result["throttled_status"]["any_active"] is True
+    assert result["throttled_status"]["any_occurred"] is True
+
+
+async def test_diagnostics_legacy_reader_os_error(
+    hass: HomeAssistant,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test UnderVoltageLegacy diagnostics records under_voltage_error on OSError."""
+    throttled_file = tmp_path / "get_throttled"
+    throttled_file.write_text("0\n", encoding="utf-8")
+
+    client = UnderVoltageLegacy(throttled_file)
+    patch_new_under_voltage(monkeypatch, lambda: client)
+    monkeypatch.setattr(
+        "custom_components.rpi_power_ng.safe_get_throttled_status",
+        lambda: ThrottledStatus.from_int(0),
     )
 
     entry = MockConfigEntry(domain=DOMAIN, title=NAME)
@@ -79,14 +134,15 @@ async def test_diagnostics_legacy_reader_and_throttled(
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    result = await async_get_config_entry_diagnostics(hass, entry)
+    def _fail(_self: UnderVoltageLegacy) -> ThrottledStatus:
+        raise make_error("legacy sysfs lost")
 
-    assert result["reader_type"] == "UnderVoltageLegacy"
-    assert result["sysfs_path"] == str(throttled_file)
-    assert result["under_voltage"] is True
-    assert result["throttled_status"]["raw_hex"] == "0x50005"
-    assert result["throttled_status"]["any_active"] is True
-    assert result["throttled_status"]["any_occurred"] is True
+    monkeypatch.setattr(UnderVoltageLegacy, "get_throttled_status", _fail)
+
+    result = await async_get_config_entry_diagnostics(hass, entry)
+    assert result["under_voltage"] is None
+    assert "legacy sysfs lost" in result["under_voltage_error"]
+    assert result["throttled_status"] is None
 
 
 async def test_diagnostics_handles_live_read_error(
@@ -123,8 +179,6 @@ async def test_diagnostics_redacts_serial_number_and_includes_hardware(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Test diagnostics redacts serial_number and includes board/hardware metrics."""
-    from rpi_bad_power import BoardInfo, HardwareMetrics
-
     board = BoardInfo(
         model="Raspberry Pi 5 Model B Rev 1.0",
         revision="d04170",
@@ -134,6 +188,7 @@ async def test_diagnostics_redacts_serial_number_and_includes_hardware(
         manufacturer="Sony UK",
         processor="BCM2712",
         pcb_revision="1.0",
+        psu_max_current_ma=5000,
     )
     hw = HardwareMetrics(cpu_temperature_c=48.5, rp1_temperature_c=59.0)
 
@@ -146,15 +201,12 @@ async def test_diagnostics_redacts_serial_number_and_includes_hardware(
         "custom_components.rpi_power_ng.diagnostics.safe_get_throttled_status",
         lambda: None,
     )
+    monkeypatch.setattr("custom_components.rpi_power_ng.get_board_info", lambda: board)
     monkeypatch.setattr(
-        "custom_components.rpi_power_ng.safe_get_board_info", lambda: board
+        "custom_components.rpi_power_ng.get_hardware_metrics", lambda: hw
     )
     monkeypatch.setattr(
-        "custom_components.rpi_power_ng.safe_get_hardware_metrics", lambda: hw
-    )
-    monkeypatch.setattr(
-        "custom_components.rpi_power_ng.diagnostics.safe_get_hardware_metrics",
-        lambda: hw,
+        "custom_components.rpi_power_ng.diagnostics.get_hardware_metrics", lambda: hw
     )
 
     entry = MockConfigEntry(domain=DOMAIN, title=NAME)
@@ -165,6 +217,7 @@ async def test_diagnostics_redacts_serial_number_and_includes_hardware(
     result = await async_get_config_entry_diagnostics(hass, entry)
 
     assert result["board_info"]["model"] == "Raspberry Pi 5 Model B Rev 1.0"
+    assert result["board_info"]["psu_max_current_ma"] == 5000
     assert result["board_info"]["serial_number"] == "**REDACTED**"
     assert result["hardware_metrics"]["cpu_temperature_c"] == 48.5
     assert result["hardware_metrics"]["rp1_temperature_c"] == 59.0
