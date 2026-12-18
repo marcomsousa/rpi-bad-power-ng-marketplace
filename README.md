@@ -31,16 +31,15 @@ Home Assistant Core's built-in `rpi_power` integration still relies on `rpi-bad-
 
 ## Installation
 
-### Home Assistant Marketplace (2026.11+) / HACS
+### Home Assistant Marketplace (2026.11+) / HACS (Recommended)
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=marcomsousa&repository=rpi-bad-power-ng-marketplace&category=integration)
 
 1. Open **Settings → Marketplace** (or **HACS** on Home Assistant < 2026.11).
-2. Click the **⋮** menu in the top-right corner and select **Custom repositories**.
-3. Enter `https://github.com/marcomsousa/rpi-bad-power-ng-marketplace` and choose category **Integration**, then click **Add**.
-4. Find **Raspberry Pi Power Supply Checker NG** and click **Download**.
-5. **Restart Home Assistant**.
-6. Go to **Settings → Devices & services → Add integration**, search for **Raspberry Pi Power Supply Checker NG**, and confirm setup.
+2. Search for **Raspberry Pi Power Supply Checker NG** and select it.
+3. Click **Download**.
+4. **Restart Home Assistant**.
+5. Go to **Settings → Devices & services → Add integration**, search for **Raspberry Pi Power Supply Checker NG**, and confirm setup.
 
 ### Manual Installation
 
