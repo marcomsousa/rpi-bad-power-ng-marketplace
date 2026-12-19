@@ -5,6 +5,7 @@
 [![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://github.com/hacs/default)
 [![GitHub Release](https://img.shields.io/github/v/release/marcomsousa/rpi-bad-power-ng-marketplace)](https://github.com/marcomsousa/rpi-bad-power-ng-marketplace/releases)
 [![License: MIT](https://img.shields.io/github/license/marcomsousa/rpi-bad-power-ng-marketplace)](LICENSE)
+[![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2Fmarcomsousa%2Frpi-bad-power-ng-marketplace.svg?type=shield)](https://app.fossa.com/projects/git%2Bgithub.com%2Fmarcomsousa%2Frpi-bad-power-ng-marketplace?ref=badge_shield)
 
 Next-generation **Home Assistant Marketplace / HACS** custom integration (`rpi_power_ng`) for real-time Raspberry Pi under-voltage and power-supply health monitoring, powered by [`rpi-bad-power-ng`](https://github.com/marcomsousa/rpi-bad-power-ng).
 
@@ -87,3 +88,7 @@ uv run pytest
 - Powered by [`marcomsousa/rpi-bad-power-ng`](https://github.com/marcomsousa/rpi-bad-power-ng), an independent continuation of [`shenxn/rpi-bad-power`](https://github.com/shenxn/rpi-bad-power).
 - Inspired by Home Assistant Core's built-in `rpi_power` integration by [@shenxn](https://github.com/shenxn) and [@swetoast](https://github.com/swetoast).
 - Maintained by [@marcomsousa](https://github.com/marcomsousa) under the MIT License.
+
+
+## License
+[![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2Fmarcomsousa%2Frpi-bad-power-ng-marketplace.svg?type=large)](https://app.fossa.com/projects/git%2Bgithub.com%2Fmarcomsousa%2Frpi-bad-power-ng-marketplace?ref=badge_large)
