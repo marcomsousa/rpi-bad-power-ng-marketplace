@@ -2,8 +2,18 @@
 
 [![Validate](https://github.com/marcomsousa/rpi-bad-power-ng-marketplace/actions/workflows/validate.yml/badge.svg)](https://github.com/marcomsousa/rpi-bad-power-ng-marketplace/actions/workflows/validate.yml)
 [![CI](https://github.com/marcomsousa/rpi-bad-power-ng-marketplace/actions/workflows/ci.yml/badge.svg)](https://github.com/marcomsousa/rpi-bad-power-ng-marketplace/actions/workflows/ci.yml)
-[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://github.com/hacs/default)
-[![GitHub Release](https://img.shields.io/github/v/release/marcomsousa/rpi-bad-power-ng-marketplace)](https://github.com/marcomsousa/rpi-bad-power-ng-marketplace/releases)
+[![Release Asset](https://github.com/marcomsousa/rpi-bad-power-ng-marketplace/actions/workflows/release.yml/badge.svg)](https://github.com/marcomsousa/rpi-bad-power-ng-marketplace/actions/workflows/release.yml)
+[![GitHub Release](https://img.shields.io/github/v/release/marcomsousa/rpi-bad-power-ng-marketplace?logo=github)](https://github.com/marcomsousa/rpi-bad-power-ng-marketplace/releases)
+[![GitHub Downloads](https://img.shields.io/github/downloads/marcomsousa/rpi-bad-power-ng-marketplace/total?logo=github)](https://github.com/marcomsousa/rpi-bad-power-ng-marketplace/releases)
+[![Active Installs](https://img.shields.io/badge/dynamic/json?color=41BDF5&logo=home-assistant&logoColor=white&label=Active%20installs&query=%24.rpi_power_ng.total&url=https%3A%2F%2Fanalytics.home-assistant.io%2Fcustom_integrations.json)](https://analytics.home-assistant.io/custom_integrations.json)
+[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg?logo=homeassistantcommunitystore&logoColor=white)](https://github.com/hacs/default)
+[![Home Assistant 2026.3+](https://img.shields.io/badge/Home%20Assistant-2026.3%2B-41BDF5?logo=home-assistant&logoColor=white)](hacs.json)
+[![IoT Class: Local Push](https://img.shields.io/badge/IoT%20Class-Local%20Push-41BDF5?logo=home-assistant&logoColor=white)](custom_components/rpi_power_ng/manifest.json)
+[![Raspberry Pi](https://img.shields.io/badge/Raspberry%20Pi-3%20%7C%204%20%7C%205%20%7C%20Zero%202%20W-A22846?logo=raspberrypi&logoColor=white)](#compatibility)
+[![rpi-bad-power-ng](https://img.shields.io/pypi/v/rpi-bad-power-ng?label=rpi-bad-power-ng&logo=pypi&logoColor=white)](https://pypi.org/project/rpi-bad-power-ng/)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+[![Checked with mypy](https://www.mypy-lang.org/static/mypy_badge.svg)](https://mypy-lang.org/)
+[![Last Commit](https://img.shields.io/github/last-commit/marcomsousa/rpi-bad-power-ng-marketplace)](https://github.com/marcomsousa/rpi-bad-power-ng-marketplace/commits/main)
 [![License: MIT](https://img.shields.io/github/license/marcomsousa/rpi-bad-power-ng-marketplace)](LICENSE)
 
 Next-generation **Home Assistant Marketplace / HACS** custom integration (`rpi_power_ng`) for real-time Raspberry Pi under-voltage and power-supply health monitoring, powered by [`rpi-bad-power-ng`](https://github.com/marcomsousa/rpi-bad-power-ng).
