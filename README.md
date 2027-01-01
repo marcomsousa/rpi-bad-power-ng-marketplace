@@ -82,6 +82,10 @@ Home Assistant Core's built-in `rpi_power` integration still relies on `rpi-bad-
 | **Throttled** *(sysfs or `/dev/vcio`)* | `problem` | Diagnostic | Active firmware throttling flag + `occurred_since_boot` attribute. |
 | **Soft temperature limit** *(sysfs or `/dev/vcio`)* | `problem` | Diagnostic | Active soft temperature limit flag + `occurred_since_boot` attribute. |
 
+## Learn More
+
+For the full story behind the integration (how the kernel push detection works, why the polling approach misses short sags, and how the Raspberry Pi 5 PMIC telemetry is read), see the technical deep-dive: [Raspberry Pi power monitoring in Home Assistant with rpi-bad-power-ng](https://www.gaap.dev/posts/rpi-bad-power-ng-home-assistant/).
+
 ## Development
 
 ```bash
